@@ -72,6 +72,23 @@
       </div>
     </form>
   </dialog>
+  <dialog id="surprise-dialog" aria-labelledby="sd-title">
+    <form method="dialog" id="surprise-form">
+      <h2 id="sd-title">Surprise me with 3 dinners</h2>
+      <fieldset class="choices">
+        <legend class="sr">Budget</legend>
+        <label class="choice"><input type="radio" name="limit" value="none"><span class="dot" aria-hidden="true"></span><span>No budget</span></label>
+        <label class="choice"><input type="radio" name="limit" value="budget" id="sd-use"><span class="dot" aria-hidden="true"></span><span>Stay within</span><span class="money-in">$<input id="sd-budget" type="text" inputmode="decimal" autocomplete="off" aria-label="Budget in dollars"></span></label>
+      </fieldset>
+      <p class="sd-help">The budget covers what you'd need to buy for all 3, at whichever store costs less.</p>
+      <p class="sd-bad" id="sd-bad" role="alert" hidden></p>
+      <div class="pd-actions">
+        <button type="button" class="btn quiet" id="sd-cancel">Cancel</button>
+        <button type="submit" class="btn solid">Pick 3 dinners</button>
+      </div>
+    </form>
+    <div id="surprise-result" hidden></div>
+  </dialog>
   <noscript><p style="padding:2rem">This page needs JavaScript to build your shopping list.</p></noscript>
   <script type="module" src="/app.js"></script>
 </body>

@@ -31,7 +31,7 @@ function load() {
 }
 
 let state = load();
-const ui = { view: 'dinners', filter: 'all', sort: 'mine', query: '', shared: null, editing: null };
+const ui = { view: 'dinners', filter: 'all', sort: 'mine', query: '', shared: null, editing: null, before: null };
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* the page still works, it just won't remember */ }
@@ -286,17 +286,58 @@ function newWeek() {
   toast('New week started. Fresh food is cleared, staples stay in the kitchen.', () => { state = before; });
 }
 
+/* ---------- Surprise me ---------- */
+
+const TRIOS = DINNERS.flatMap((a, i) => DINNERS.slice(i + 1).flatMap((b, j) => DINNERS.slice(i + j + 2).map((c) => [a.id, b.id, c.id])));
+
+// What a set of dinners costs at whichever single store is cheaper, after stock and shared ingredients.
+function costOf(ids) {
+  const buy = toBuy([...new Set(ids.flatMap((id) => byId.get(id).items))]);
+  const [wf, tj] = STORES.map(([s]) => Math.round(total(buy, s) * 100) / 100);
+  return tj <= wf ? { sum: tj, store: STORES[1][1] } : { sum: wf, store: STORES[0][1] };
+}
+
+function pickTrio(limit) {
+  const now = [...state.plan].sort((a, b) => a - b).join();
+  const fits = TRIOS.filter((ids) => limit === null || costOf(ids).sum <= limit);
+  const fresh = fits.filter((ids) => ids.join() !== now);
+  const from = fresh.length ? fresh : fits;
+  return from.length ? from[Math.floor(Math.random() * from.length)] : null;
+}
+
+function openSurprise() {
+  ui.before = structuredClone(state);
+  $('#surprise-form').hidden = false;
+  $('#surprise-result').hidden = true;
+  $('#sd-bad').hidden = true;
+  $('#sd-budget').value = state.budget ?? 60;
+  $(`#surprise-form [value=${state.budget ? 'budget' : 'none'}]`).checked = true;
+  $('#surprise-dialog').showModal();
+}
+
 function surprise() {
-  const visible = DINNERS.filter((d) => !state.plan.includes(d.id) && !$(`[data-dinner="${d.id}"]`).hidden);
-  if (!visible.length) return toast('Every dinner here is already picked.');
-  const d = visible[Math.floor(Math.random() * visible.length)];
-  commit(() => { state.plan = [...state.plan, d.id]; });
-  const el = $(`[data-dinner="${d.id}"]`);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
-  el.classList.add('picked');
-  setTimeout(() => el.classList.remove('picked'), 1200);
-  toast(`How about ${d.name}?`, () => { state.plan = state.plan.filter((id) => id !== d.id); });
+  const bad = (text) => { $('#sd-bad').textContent = text; $('#sd-bad').hidden = false; $('#sd-budget').focus(); };
+  const limit = $('#sd-use').checked ? parseMoney($('#sd-budget').value) : null;
+  if ($('#sd-use').checked && !limit) return bad('Enter a budget such as 60.');
+  const trio = pickTrio(limit);
+  if (!trio) return bad(`The cheapest 3 dinners come to ${money(Math.min(...TRIOS.map((ids) => costOf(ids).sum)))}. Try a higher budget.`);
+  commit(() => {
+    state.plan = trio;
+    if (limit) state.budget = limit;
+  });
+  const { sum, store } = costOf(trio);
+  $('#surprise-form').hidden = true;
+  $('#surprise-result').hidden = false;
+  $('#surprise-result').innerHTML = `
+    <h2 tabindex="-1">Here are your 3 dinners</h2>
+    <ul class="trio">${trio.map((id) => `<li>${plate(id)}<span>${esc(byId.get(id).name)}</span></li>`).join('')}</ul>
+    <p class="trio-sum"><strong>${money(sum)}</strong> at ${store}${limit ? `<span>${money(limit - sum)} under your budget</span>` : ''}</p>
+    <div class="pd-actions">
+      ${ui.before.plan.length ? '<button type="button" class="btn quiet" id="sd-back">Restore my old picks</button>' : ''}
+      <button type="button" class="btn" id="sd-again">Pick again</button>
+      <button type="button" class="btn solid" id="sd-keep">Keep these</button>
+    </div>`;
+  $('#surprise-result h2').focus();
 }
 
 /* ---------- Price editor ---------- */
@@ -377,7 +418,10 @@ document.addEventListener('click', (e) => {
     if (d.shared === 'use') commit(() => { state.plan = ui.shared; });
     $('#shared').hidden = true;
   } else if (t.id === 'summary') go('list');
-  else if (t.id === 'surprise') surprise();
+  else if (t.id === 'surprise') openSurprise();
+  else if (t.id === 'sd-again') surprise();
+  else if (t.id === 'sd-keep' || t.id === 'sd-cancel') $('#surprise-dialog').close();
+  else if (t.id === 'sd-back') { $('#surprise-dialog').close(); commit(() => { state = ui.before; }); }
   else if (t.id === 'copy') copy(listText(), 'List copied.');
   else if (t.id === 'share') sharePlan();
   else if (t.id === 'new-week') newWeek();
@@ -398,7 +442,9 @@ document.addEventListener('change', (e) => {
 
 $('#search').addEventListener('input', (e) => { ui.query = e.target.value; arrange(); });
 $('#price-form').addEventListener('submit', savePrice);
-$('#price-dialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#surprise-form').addEventListener('submit', (e) => { e.preventDefault(); surprise(); });
+$('#sd-budget').addEventListener('focus', () => { $('#sd-use').checked = true; });
+document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); draw(); } });
 addEventListener('hashchange', readLink);
 
