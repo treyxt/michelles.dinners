@@ -2,7 +2,7 @@
 
 Pick the week's dinners and get one shopping list, priced at Whole Foods and Trader Joe's.
 
-- **Dinners:** choose from the 20 regular dinners. Shared ingredients are counted once.
+- **Dinners:** choose from the 20 regular dinners. Shared ingredients are counted once, and each dinner shows only what it would add.
 - **List:** untick anything already at home. Tap a price to change it.
 - **Kitchen:** mark what's in stock across all ingredients.
 

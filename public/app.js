@@ -46,6 +46,16 @@ const toBuy = (ids) => ids.filter((id) => !inStock(id));
 const total = (ids, store) => ids.reduce((sum, id) => sum + price(id, store), 0);
 const cheapest = (ids) => ids.reduce((sum, id) => sum + Math.min(price(id, 'wf'), price(id, 'tj')), 0);
 const planItems = () => [...new Set(state.plan.flatMap((id) => byId.get(id).items))];
+const dinnersUsing = (id) => state.plan.filter((d) => byId.get(d).items.includes(id));
+
+// What a dinner would add to the list: skips food at home and anything a picked dinner already covers.
+function adds(dinner) {
+  const buy = toBuy(dinner.items);
+  if (state.plan.includes(dinner.id)) return { buy, shared: 0 };
+  const listed = new Set(planItems());
+  const extra = buy.filter((id) => !listed.has(id));
+  return { buy: extra, shared: buy.length - extra.length };
+}
 
 /* ---------- Dinners ---------- */
 
@@ -56,6 +66,7 @@ function drawGrid() {
       <span class="card-body">
         <span class="card-name">${esc(d.name)}</span>
         <span class="card-items">${d.items.map((i) => esc(INGREDIENTS[i].name.replace(/^(?!Mexican|Asian)[A-Z](?=[a-z])/, (c) => c.toLowerCase()))).join(', ')}</span>
+        <span class="card-shared"></span>
         <span class="card-cost"></span>
       </span>
     </button>`).join('');
@@ -66,8 +77,8 @@ function arrange() {
   const q = ui.query.trim().toLowerCase();
   const rank = {
     mine: (d) => d.id,
-    cost: (d) => cheapest(toBuy(d.items)),
-    few: (d) => toBuy(d.items).length,
+    cost: (d) => cheapest(adds(d).buy),
+    few: (d) => adds(d).buy.length,
   }[ui.sort];
   const order = [...DINNERS].sort((a, b) => rank(a) - rank(b) || a.id - b.id);
   let shown = 0;
@@ -86,11 +97,14 @@ function arrange() {
 function drawCards() {
   for (const d of DINNERS) {
     const el = $(`[data-dinner="${d.id}"]`);
-    const buy = toBuy(d.items);
-    el.setAttribute('aria-pressed', state.plan.includes(d.id));
+    const picked = state.plan.includes(d.id);
+    const { buy, shared } = adds(d);
+    const plus = shared ? '+' : '';
+    el.setAttribute('aria-pressed', picked);
+    $('.card-shared', el).textContent = shared ? `${shared} already on your list` : '';
     $('.card-cost', el).innerHTML = buy.length
-      ? `<span><span class="k">Whole Foods</span> ${money(total(buy, 'wf'))}</span><span><span class="k">Trader Joe's</span> ${money(total(buy, 'tj'))}</span>`
-      : '<span class="all-home">You have everything</span>';
+      ? STORES.map(([s, name]) => `<span><span class="k">${name}</span> ${plus}${money(total(buy, s))}</span>`).join('')
+      : `<span class="all-home">${shared ? 'Nothing more to buy' : 'You have everything'}</span>`;
   }
 }
 
@@ -107,11 +121,11 @@ function priceCell(id, store, low) {
 function row(id) {
   const item = INGREDIENTS[id];
   const have = inStock(id);
-  const uses = state.plan.filter((d) => byId.get(d).items.includes(id)).map((d) => byId.get(d).name);
+  const uses = dinnersUsing(id).map((d) => byId.get(d).name);
   const [w, t] = [price(id, 'wf'), price(id, 'tj')];
   return `<li class="row${have ? ' have' : ''}">
     <label><input type="checkbox" data-need="${id}" ${have ? '' : 'checked'}><span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-      <span class="row-text"><span class="row-name">${esc(item.name)}</span><span class="row-for">${have ? 'Already at home' : esc(uses.length > 2 ? `${uses.length} dinners` : uses.join(', '))}</span></span></label>
+      <span class="row-text"><span class="row-name">${esc(item.name)}</span><span class="row-for">${have ? 'Already at home' : esc(uses.join(', '))}</span>${!have && uses.length > 1 ? `<span class="covers">1 covers ${uses.length} dinners</span>` : ''}</span></label>
     <button type="button" class="prices" data-edit="${id}" aria-label="Change prices for ${esc(item.name)}. Whole Foods ${money(w)}, Trader Joe's ${money(t)}">${priceCell(id, 'wf', w < t)}${priceCell(id, 'tj', t < w)}</button>
   </li>`;
 }
@@ -135,6 +149,9 @@ function drawList() {
   const sums = STORES.map(([s]) => total(buy, s));
   const mix = cheapest(buy);
   const saving = Math.min(...sums) - mix;
+  const shared = buy.filter((id) => dinnersUsing(id).length > 1);
+  const low = sums[0] < sums[1] ? 0 : 1;
+  const skipped = shared.reduce((sum, id) => sum + price(id, STORES[low][0]) * (dinnersUsing(id).length - 1), 0);
   const unsure = buy.some((id) => STORES.some(([s]) => HINT[confidence(id, s)]));
   el.innerHTML = `
     <div class="list-head">
@@ -145,6 +162,7 @@ function drawList() {
     <div class="totals">${STORES.map(([s, name], i) => `
       <div class="total ${s}${sums[i] < sums[1 - i] ? ' best' : ''}"><span class="t-name">${name}</span><strong>${money(sums[i])}</strong>${budgetNote(sums[i])}</div>`).join('')}
     </div>
+    ${shared.length ? `<p class="skipped"><b>${plural(shared.length, 'shared ingredient')}</b> listed once, so you skip ${money(skipped)} of repeats at ${STORES[low][1]}.</p>` : ''}
     <div class="money-row">
       ${saving >= 0.01 ? `<p>Buy each item where it costs less: <b>${money(mix)}</b></p>` : '<p></p>'}
       <label class="budget"><span>Budget</span><span class="money-in">$<input id="budget" type="text" inputmode="decimal" placeholder="none" value="${state.budget ?? ''}" aria-label="Weekly budget in dollars"></span></label>
