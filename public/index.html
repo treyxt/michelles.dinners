@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Michelle's Dinners</title>
+  <meta name="description" content="Pick the week's dinners and get one shopping list with prices at both stores.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f3f6f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101a16" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-view="dinners">
+  <header class="top">
+    <a class="brand" href="/" aria-label="Michelle's Dinners, home">
+      <img src="/icons/icon.svg" alt="" width="36" height="36">
+      <span>Michelle's Dinners</span>
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" data-go="dinners"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg>Dinners</button>
+      <button type="button" data-go="list" class="tab-list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l.8.8L6.2 5M4 12l.8.8 1.4-1.8M4 18l.8.8 1.4-1.8"/></svg>List<span class="badge" id="tab-count" hidden></span></button>
+      <button type="button" data-go="kitchen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6zM6 10h12M9 6v2M9 12.5v3"/></svg>Kitchen</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="pane dinners" id="dinners" aria-labelledby="h-dinners">
+      <div class="shared" id="shared" hidden></div>
+      <div class="intro">
+        <h1 id="h-dinners">What's for dinner this week?</h1>
+        <button type="button" class="btn surprise" id="surprise"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg>Surprise me</button>
+      </div>
+      <div class="tools">
+        <label class="search"><span class="sr">Search dinners or ingredients</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="search" type="search" placeholder="Search dinners or ingredients" autocomplete="off"></label>
+        <div class="chips" id="filters" role="group" aria-label="Filter dinners"></div>
+        <label class="sort"><span class="sr">Sort dinners</span><select id="sort"><option value="mine">Usual order</option><option value="cost">Lowest cost</option><option value="few">Fewest to buy</option></select></label>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="none" id="none" hidden>No dinners match that. <button type="button" class="link" id="clear-search">Show all 20</button></p>
+    </section>
+
+    <section class="pane kitchen" id="kitchen" aria-labelledby="h-kitchen">
+      <div class="intro">
+        <div>
+          <h1 id="h-kitchen">What's in the kitchen?</h1>
+          <p class="lead">Mark what you already have. It stays off every shopping list until you run out.</p>
+        </div>
+        <p class="stock-count" id="stock-count" aria-live="polite"></p>
+      </div>
+      <div id="stock"></div>
+    </section>
+
+    <aside class="pane list" id="list" aria-labelledby="h-list"></aside>
+  </main>
+
+  <button type="button" class="summary" id="summary" hidden></button>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="price-dialog" aria-labelledby="pd-title">
+    <form method="dialog" id="price-form">
+      <h2 id="pd-title"></h2>
+      <div id="pd-fields"></div>
+      <div class="pd-actions">
+        <button type="button" class="btn quiet" id="pd-reset">Use original prices</button>
+        <button type="button" class="btn quiet" id="pd-cancel">Cancel</button>
+        <button type="submit" class="btn solid">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <noscript><p style="padding:2rem">This page needs JavaScript to build your shopping list.</p></noscript>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
