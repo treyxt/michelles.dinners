@@ -13,6 +13,12 @@ The site is plain HTML, CSS and JavaScript in `public/`, with no build step. To 
 python3 -m http.server 8000 -d public
 ```
 
+To pack the site into one file that opens without a server:
+
+```sh
+python3 scripts/build_single_file.py dinners.html
+```
+
 | To change | Edit |
 |---|---|
 | Dinners, ingredients, starting prices | `public/data.js` |

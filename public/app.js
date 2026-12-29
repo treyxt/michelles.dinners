@@ -1,6 +1,8 @@
 import { DINNERS, INGREDIENTS } from './data.js';
 import { plate } from './plates.js';
 
+// The single-file version opens from a folder, where a share link would lead nowhere.
+const ONLINE = location.protocol !== 'file:';
 const KEY = 'michelles-dinners-v1';
 const AISLES = ['Produce', 'Meat & seafood', 'Dairy & eggs', 'Bakery', 'Freezer', 'Pantry'];
 const STORES = [['wf', 'Whole Foods'], ['tj', "Trader Joe's"]];
@@ -175,7 +177,7 @@ function drawList() {
     <p class="note">${unsure ? '~ marks a price that is estimated or out of date. ' : ''}Tap any price to change it. Prices are for a full package, and sizes differ between stores.</p>
     <div class="list-actions">
       <button type="button" class="btn solid" id="copy">Copy list</button>
-      <button type="button" class="btn" id="share">Share dinners</button>
+      ${ONLINE ? '<button type="button" class="btn" id="share">Share dinners</button>' : '<button type="button" class="btn" id="print">Print list</button>'}
       <button type="button" class="btn quiet" id="new-week">Start a new week</button>
     </div>`;
 }
@@ -424,6 +426,7 @@ document.addEventListener('click', (e) => {
   else if (t.id === 'sd-back') { $('#surprise-dialog').close(); commit(() => { state = ui.before; }); }
   else if (t.id === 'copy') copy(listText(), 'List copied.');
   else if (t.id === 'share') sharePlan();
+  else if (t.id === 'print') window.print();
   else if (t.id === 'new-week') newWeek();
   else if (t.id === 'clear-search') { ui.query = ''; ui.filter = 'all'; $('#search').value = ''; arrange(); }
   else if (t.id === 'pd-cancel') $('#price-dialog').close();
