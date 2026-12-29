@@ -1,4 +1,4 @@
-# Michelle's Dinners
+# Michelle & Trey's Dinners
 
 Pick the week's dinners and get one shopping list, priced at Whole Foods and Trader Joe's.
 
